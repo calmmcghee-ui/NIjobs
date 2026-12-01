@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calum — GCSEs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #08090d;
+      color: #f4f6fb;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Atmospheric background grid & ambient glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 25% 20%, rgba(56, 189, 248, 0.1), transparent 45%),
+        radial-gradient(circle at 75% 75%, rgba(16, 185, 129, 0.07), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top-right Xbox Options / Menu Button */
+    .menu-btn {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 1001;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(20, 23, 31, 0.85);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .menu-btn:hover {
+      background: rgba(38, 43, 56, 0.95);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: scale(1.05);
+    }
+
+    .menu-btn:active {
+      transform: scale(0.95);
+    }
+
+    .menu-btn span {
+      display: block;
+      width: 21px;
+      height: 2px;
+      background-color: #ffffff;
+      border-radius: 2px;
+      transition: transform 0.3s ease, opacity 0.2s ease;
+    }
+
+    .menu-btn.active span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+    .menu-btn.active span:nth-child(2) {
+      opacity: 0;
+    }
+    .menu-btn.active span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 999;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 300px;
+      max-width: 82vw;
+      height: 100vh;
+      background: rgba(15, 18, 25, 0.96);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6);
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1000;
+      padding-top: 96px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-btn {
+      width: 100%;
+      padding: 20px 28px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: left;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e6eaf2;
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.2s ease, padding-left 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn::after {
+      content: "→";
+      font-size: 1.1rem;
+      color: #6b7280;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      padding-left: 34px;
+    }
+
+    .nav-btn:hover::after {
+      transform: translateX(4px);
+      color: #38bdf8;
+    }
+
+    /* Centered Hero Section */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .hero-inner {
+      will-change: opacity, transform;
+    }
+
+    .hero h1 {
+      font-size: clamp(3.5rem, 10vw, 6.8rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 30%, #8a94a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      bottom: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: #7c8598;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 36px;
+      background: linear-gradient(to bottom, #38bdf8, transparent);
+      animation: pulseLine 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { transform: scaleY(0.6); opacity: 0.4; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Page Content */
+    .page-content {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 24px 36vh;
+    }
+
+    .table-section {
+      margin-bottom: 72px;
+    }
+
+    .table-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-header {
+      margin-bottom: 24px;
+    }
+
+    .section-eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #38bdf8;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    /* Velocity-linked Scroll Reveal Elements */
+    .scroll-reveal {
+      opacity: 0;
+      transform: translateY(48px) scale(0.97);
+      will-change: opacity, transform;
+    }
+
+    /* Glassmorphic Table Card */
+    .table-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead {
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    th {
+      padding: 18px 24px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #8b95a7;
+    }
+
+    td {
+      padding: 18px 24px;
+      font-size: 1.02rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: #e6eaf2;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      transition: background-color 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background-color: rgba(255, 255, 255, 0.035);
+    }
+
+    .subject-cell {
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .mark-cell {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+    }
+
+    /* Status & Grade Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-a {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-c {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .badge-d {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+
+    .badge-pending {
+      background: rgba(167, 139, 250, 0.14);
+      color: #c4b5fd;
+      border: 1px solid rgba(167, 139, 250, 0.32);
+    }
+
+    .badge-not-done {
+      background: rgba(148, 163, 184, 0.1);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .status-text-pending {
+      color: #c4b5fd;
+      font-size: 0.9rem;
+    }
+
+    .status-text-muted {
+      color: #6b7280;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 640px) {
+      th, td {
+        padding: 14px 16px;
+        font-size: 0.92rem;
+      }
+
+      .badge {
+        padding: 4px 10px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top-Right 3-Line Options Button -->
+  <button
+    type="button"
+    class="menu-btn"
+    id="menuBtn"
+    aria-label="Open menu"
+    aria-expanded="false"
+    aria-controls="sidebar"
+  >
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="sidebar" aria-hidden="true">
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <a href="index.html" class="nav-btn">Home</a>
+      <a href="career.html" class="nav-btn">Career</a>
+      <a href="gcse.html" class="nav-btn">GCSE</a>
+      <a href="profile.html" class="nav-btn">profile</a>
+      <a href="questions.html" class="nav-btn">Questions</a>
+    </nav>
+  </aside>
+
+  <!-- Centered Hero -->
+  <header class="hero">
+    <div class="hero-inner" id="heroInner">
+      <h1>GCSEs</h1>
+    </div>
+    <div class="scroll-cue" id="scrollCue">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Year 11 Table -->
+    <section class="table-section">
+      <div class="section-header scroll-reveal">
+        <span class="section-eyebrow">Results &amp; Pending</span>
+        <h2 class="section-title">Year 11</h2>
+      </div>
+
+      <div class="table-card scroll-reveal">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Grade</th>
+                <th>Mark</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="subject-cell">DA Biology</td>
+                <td><span class="badge badge-pending">Pending</span></td>
+                <td class="mark-cell status-text-pending">Pending</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">DA Chemistry</td>
+                <td><span class="badge badge-c">C</span></td>
+                <td class="mark-cell">44</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">DA Physics</td>
+                <td><span class="badge badge-pending">Pending</span></td>
+                <td class="mark-cell status-text-pending">Pending</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">English Lit</td>
+                <td><span class="badge badge-c">C*</span></td>
+                <td class="mark-cell">41</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">English Lang</td>
+                <td><span class="badge badge-c">C</span></td>
+                <td class="mark-cell">75</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">M4 Maths</td>
+                <td><span class="badge badge-a">A</span></td>
+                <td class="mark-cell">158/180</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">RE</td>
+                <td><span class="badge badge-d">D</span></td>
+                <td class="mark-cell">58</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">Technology and Design (TD)</td>
+                <td><span class="badge badge-c">C*</span></td>
+                <td class="mark-cell">54</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Year 12 Table -->
+    <section class="table-section">
+      <div class="section-header scroll-reveal">
+        <span class="section-eyebrow">Upcoming Exams</span>
+        <h2 class="section-title">Year 12</h2>
+      </div>
+
+      <div class="table-card scroll-reveal">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Grade</th>
+                <th>Mark</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="subject-cell">DA Biology</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">DA Chemistry</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">DA Physics</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">English Lit</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">English Lang</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">M8 Maths</td>
+                <td><span class="badge badge-pending">Pending</span></td>
+                <td class="mark-cell status-text-pending">Pending</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">RE</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">Technology and Design (TD)</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">Spanish</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+              <tr>
+                <td class="subject-cell">French</td>
+                <td><span class="badge badge-not-done">Not Done</span></td>
+                <td class="mark-cell status-text-muted">Not Done</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Sidebar Controls
+    const menuBtn = document.getElementById("menuBtn");
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+
+    function toggleSidebar(forceClose = false) {
+      const isOpen = forceClose ? false : !sidebar.classList.contains("open");
+      sidebar.classList.toggle("open", isOpen);
+      overlay.classList.toggle("open", isOpen);
+      menuBtn.classList.toggle("active", isOpen);
+      menuBtn.setAttribute("aria-expanded", String(isOpen));
+      sidebar.setAttribute("aria-hidden", String(!isOpen));
+    }
+
+    menuBtn.addEventListener("click", () => toggleSidebar());
+    overlay.addEventListener("click", () => toggleSidebar(true));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sidebar.classList.contains("open")) {
+        toggleSidebar(true);
+      }
+    });
+
+    // Velocity-Synced Scroll Reveal + Hero Fade
+    const revealElements = document.querySelectorAll(".scroll-reveal");
+    const heroInner = document.getElementById("heroInner");
+    const scrollCue = document.getElementById("scrollCue");
+    let ticking = false;
+
+    function updateOnScroll() {
+      const vh = window.innerHeight;
+      const scrollY = window.scrollY;
+
+      // Hero fade & lift
+      const heroFade = Math.max(0, 1 - scrollY / (vh * 0.55));
+      heroInner.style.opacity = heroFade.toFixed(3);
+      heroInner.style.transform = `translateY(${(-scrollY * 0.18).toFixed(1)}px)`;
+      scrollCue.style.opacity = Math.max(0, 1 - scrollY / 160).toFixed(3);
+
+      // Reveal cards dynamically at exact scroll velocity
+      const startY = vh * 0.94;
+      const endY = vh * 0.64;
+
+      revealElements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const rawProgress = (startY - rect.top) / (startY - endY);
+        const progress = Math.min(1, Math.max(0, rawProgress));
+
+        el.style.opacity = progress.toFixed(3);
+        el.style.transform = `translateY(${((1 - progress) * 48).toFixed(2)}px) scale(${(0.97 + progress * 0.03).toFixed(4)})`;
+      });
+
+      ticking = false;
+    }
+
+    function requestTick() {
+      if (!ticking) {
+        window.requestAnimationFrame(updateOnScroll);
+        ticking = true;
+      }
+    }
+
+    window.addEventListener("scroll", requestTick, { passive: true });
+    window.addEventListener("resize", requestTick);
+    updateOnScroll();
+  </script>
+
+</body>
+</html>

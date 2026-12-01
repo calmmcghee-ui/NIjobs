@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calum — Career</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #08090d;
+      color: #f4f6fb;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Atmospheric background grid & ambient glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.1), transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(239, 68, 68, 0.07), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top-right Xbox Options / Menu Button */
+    .menu-btn {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 1001;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(20, 23, 31, 0.85);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .menu-btn:hover {
+      background: rgba(38, 43, 56, 0.95);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: scale(1.05);
+    }
+
+    .menu-btn:active {
+      transform: scale(0.95);
+    }
+
+    .menu-btn span {
+      display: block;
+      width: 21px;
+      height: 2px;
+      background-color: #ffffff;
+      border-radius: 2px;
+      transition: transform 0.3s ease, opacity 0.2s ease;
+    }
+
+    .menu-btn.active span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+    .menu-btn.active span:nth-child(2) {
+      opacity: 0;
+    }
+    .menu-btn.active span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 999;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 300px;
+      max-width: 82vw;
+      height: 100vh;
+      background: rgba(15, 18, 25, 0.96);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6);
+      transform: translateX(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1000;
+      padding-top: 96px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-btn {
+      width: 100%;
+      padding: 20px 28px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: left;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e6eaf2;
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.2s ease, padding-left 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn::after {
+      content: "→";
+      font-size: 1.1rem;
+      color: #6b7280;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      padding-left: 34px;
+    }
+
+    .nav-btn:hover::after {
+      transform: translateX(4px);
+      color: #38bdf8;
+    }
+
+    /* Centered Hero Section */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .hero-inner {
+      will-change: opacity, transform;
+    }
+
+    .hero h1 {
+      font-size: clamp(3.5rem, 10vw, 6.8rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 30%, #8a94a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      bottom: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: #7c8598;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 36px;
+      background: linear-gradient(to bottom, #38bdf8, transparent);
+      animation: pulseLine 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { transform: scaleY(0.6); opacity: 0.4; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Main Content */
+    .page-content {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 36vh;
+    }
+
+    /* Section Header */
+    .section-header {
+      margin-bottom: 56px;
+    }
+
+    .section-eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #38bdf8;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    /* Timeline Layout */
+    .timeline {
+      position: relative;
+      padding-left: 44px;
+    }
+
+    /* Background track of timeline */
+    .timeline-track {
+      position: absolute;
+      left: 11px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+    }
+
+    /* Scroll-driven glowing fill line */
+    .timeline-progress {
+      position: absolute;
+      left: 11px;
+      top: 8px;
+      width: 2px;
+      height: 0%;
+      background: linear-gradient(to bottom, #38bdf8, #818cf8, #ff4d4f);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      border-radius: 2px;
+      will-change: height;
+    }
+
+    /* Velocity-linked Scroll Reveal Elements */
+    .scroll-reveal {
+      opacity: 0;
+      transform: translateY(48px) scale(0.97);
+      will-change: opacity, transform;
+    }
+
+    /* Milestone Card */
+    .milestone {
+      position: relative;
+      margin-bottom: 28px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 26px 28px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .milestone:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Glowing node dot on the timeline */
+    .milestone::before {
+      content: "";
+      position: absolute;
+      left: -39px;
+      top: 30px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: #08090d;
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    }
+
+    /* Highlight final retirement/SIPP nodes slightly differently */
+    .milestone.milestone-gold::before {
+      border-color: #fbbf24;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+    }
+
+    .age-heading {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .age-description {
+      font-size: 1.04rem;
+      font-weight: 400;
+      line-height: 1.65;
+      color: #a4adbd;
+      margin-bottom: 14px;
+    }
+
+    .age-description:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 640px) {
+      .timeline {
+        padding-left: 30px;
+      }
+
+      .timeline-track,
+      .timeline-progress {
+        left: 6px;
+      }
+
+      .milestone {
+        padding: 20px;
+      }
+
+      .milestone::before {
+        left: -30px;
+        width: 12px;
+        height: 12px;
+        top: 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top-Right 3-Line Options Button -->
+  <button
+    type="button"
+    class="menu-btn"
+    id="menuBtn"
+    aria-label="Open menu"
+    aria-expanded="false"
+    aria-controls="sidebar"
+  >
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="sidebar" aria-hidden="true">
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <a href="index.html" class="nav-btn">Home</a>
+      <a href="career.html" class="nav-btn">Career</a>
+      <a href="gcse.html" class="nav-btn">GCSE</a>
+      <a href="profile.html" class="nav-btn">profile</a>
+      <a href="questions.html" class="nav-btn">Questions</a>
+    </nav>
+  </aside>
+
+  <!-- Centered Hero -->
+  <header class="hero">
+    <div class="hero-inner" id="heroInner">
+      <h1>Career</h1>
+    </div>
+    <div class="scroll-cue" id="scrollCue">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="section-header scroll-reveal">
+      <span class="section-eyebrow">Roadmap</span>
+      <h2 class="section-title">Career Path</h2>
+    </div>
+
+    <div class="timeline" id="timeline">
+      <div class="timeline-track"></div>
+      <div class="timeline-progress" id="timelineProgress"></div>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 11-16</h3>
+        <p class="age-description">Student at St Malachy's College Belfast</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 16-18</h3>
+        <p class="age-description">Level 3 IT Application Data Practitioner student at Belfast Met with a local part-time job</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 18-22</h3>
+        <p class="age-description">Level 6 Software Engineering or Cloud/Platform Higher Level Apprenticeship with major Belfast employers like Kainos or Citi</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 23-25</h3>
+        <p class="age-description">Platform / DevOps Engineer</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 25-28</h3>
+        <p class="age-description">Senior Platform / Cloud Engineer</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 28-29</h3>
+        <p class="age-description">Lead / Staff Cloud Architect</p>
+      </article>
+
+      <article class="milestone scroll-reveal">
+        <h3 class="age-heading">Age 30-50</h3>
+        <p class="age-description">Principal Cloud &amp; Security Architect working 40 hour weeks completely from home</p>
+      </article>
+
+      <article class="milestone milestone-gold scroll-reveal">
+        <h3 class="age-heading">Age 50+</h3>
+        <p class="age-description">Planned retirement at 50</p>
+      </article>
+
+      <article class="milestone milestone-gold scroll-reveal">
+        <h3 class="age-heading">Age 57</h3>
+        <p class="age-description">SIPP is a private pension pot that allows money to sit for decades growing bigger every year</p>
+      </article>
+    </div>
+
+  </main>
+
+  <script>
+    // Sidebar Controls
+    const menuBtn = document.getElementById("menuBtn");
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+
+    function toggleSidebar(forceClose = false) {
+      const isOpen = forceClose ? false : !sidebar.classList.contains("open");
+      sidebar.classList.toggle("open", isOpen);
+      overlay.classList.toggle("open", isOpen);
+      menuBtn.classList.toggle("active", isOpen);
+      menuBtn.setAttribute("aria-expanded", String(isOpen));
+      sidebar.setAttribute("aria-hidden", String(!isOpen));
+    }
+
+    menuBtn.addEventListener("click", () => toggleSidebar());
+    overlay.addEventListener("click", () => toggleSidebar(true));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sidebar.classList.contains("open")) {
+        toggleSidebar(true);
+      }
+    });
+
+    // Velocity-Synced Scroll Reveal + Timeline Spine + Hero Fade
+    const revealElements = document.querySelectorAll(".scroll-reveal");
+    const timeline = document.getElementById("timeline");
+    const timelineProgress = document.getElementById("timelineProgress");
+    const heroInner = document.getElementById("heroInner");
+    const scrollCue = document.getElementById("scrollCue");
+    let ticking = false;
+
+    function updateOnScroll() {
+      const vh = window.innerHeight;
+      const scrollY = window.scrollY;
+
+      // Subtle hero fade & lift as you scroll down (reverses when scrolling back up)
+      const heroFade = Math.max(0, 1 - scrollY / (vh * 0.55));
+      heroInner.style.opacity = heroFade.toFixed(3);
+      heroInner.style.transform = `translateY(${(-scrollY * 0.18).toFixed(1)}px)`;
+      scrollCue.style.opacity = Math.max(0, 1 - scrollY / 160).toFixed(3);
+
+      // Reveal cards dynamically at exact scroll velocity
+      const startY = vh * 0.94;
+      const endY = vh * 0.64;
+
+      revealElements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const rawProgress = (startY - rect.top) / (startY - endY);
+        const progress = Math.min(1, Math.max(0, rawProgress));
+
+        el.style.opacity = progress.toFixed(3);
+        el.style.transform = `translateY(${((1 - progress) * 48).toFixed(2)}px) scale(${(0.97 + progress * 0.03).toFixed(4)})`;
+      });
+
+      // Fill timeline glowing line based on scroll position
+      const tlRect = timeline.getBoundingClientRect();
+      const triggerPoint = vh * 0.65;
+      const tlProgress = Math.min(1, Math.max(0, (triggerPoint - tlRect.top) / tlRect.height));
+      timelineProgress.style.height = `${(tlProgress * 100).toFixed(2)}%`;
+
+      ticking = false;
+    }
+
+    function requestTick() {
+      if (!ticking) {
+        window.requestAnimationFrame(updateOnScroll);
+        ticking = true;
+      }
+    }
+
+    window.addEventListener("scroll", requestTick, { passive: true });
+    window.addEventListener("resize", requestTick);
+    updateOnScroll();
+  </script>
+
+</body>
+</html>
